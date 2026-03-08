@@ -1,4 +1,4 @@
-<h1 align="center">
+﻿<h1 align="center">
     <img src="./src/resources/icons/1000.ico" width="32" height="32"></img>
     MicMute
 </h1>
@@ -112,7 +112,9 @@ Show the microphone's state in an always-on-top overlay.
     ![overlay](./screenshots/Overlay.gif)
    </details>
 * <kbd>CTRL</kbd> <kbd>ALT</kbd> <kbd>F9</kbd> toggles show/hide
-* <kbd>CTRL</kbd> <kbd>ALT</kbd> <kbd>F10</kbd> toggles locked/unlocked 
+* <kbd>CTRL</kbd> <kbd>ALT</kbd> <kbd>F10</kbd> toggles locked/unlocked
+* <kbd>CTRL</kbd> <kbd>ALT</kbd> <kbd>F11</kbd> moves/finds the overlay near your cursor
+* F10 and F11 can be customized (or disabled) from the Overlay tab
 * You can drag the overlay to change its position when it's unlocked
 * Games need to be set to `Windowed fullscreen` or `Borderless` for the overlay to show up on top
 * You can set the overlay to only show if the microphone is muted or unmuted
@@ -350,3 +352,5 @@ This project would not exist without these people:
 * [SKAN](https://www.autohotkey.com/boards/memberlist.php?mode=viewprofile&u=54) (ResRead, VerCmp, etc)
 * [jNizM](https://github.com/jNizM)
 * probably more...
+
+

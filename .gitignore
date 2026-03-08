@@ -1,4 +1,4 @@
-*.exe
+﻿*.exe
 *.zip
 VA-2.3
 config.ini
@@ -10,3 +10,6 @@ bulma
 ahkpm-modules
 .vscode/*
 VMRTest
+*.log
+bass24/
+
