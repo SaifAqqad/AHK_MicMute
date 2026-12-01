@@ -32,7 +32,9 @@ util_CreateStartupTask(){
     action.WorkingDirectory:= A_ScriptDir
 
     try scheduler.GetFolder("\").RegisterTaskDefinition("MicMute",task,6,"","",3)
-    catch {
+    catch e {
+        util_log("[WinUtils] Failed to create the startup task: " e.message)
+        MsgBox, 16, MicMute, % "Failed to create the startup task:`n`n" e.message
         return 0
     }
     return 1
@@ -42,7 +44,12 @@ util_CreateStartupTask(){
 util_DeleteStartupTask(){
     scheduler:= ComObjCreate("Schedule.Service")
     scheduler.Connect()
-    Try scheduler.GetFolder("\").DeleteTask("MicMute",0)
+    try scheduler.GetFolder("\").DeleteTask("MicMute",0)
+    catch e {
+        util_log("[WinUtils] Failed to delete the startup task: " e.message)
+        MsgBox, 16, MicMute, % "Failed to delete the startup task:`n`n" e.message
+        return 0
+    }
     return 1
 }
 
