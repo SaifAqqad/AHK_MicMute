@@ -21,6 +21,7 @@
    * Always-on-top overlay to show the microphone's state + voice activity
    * Customizable sound and on-screen feedback
    * Run custom scripts/programs when muting/unmuting the microphone
+   * Automatically exit MicMute when specific apps/games come to the foreground
    * ASUS Aura Sync integration
    * Voicemeeter integration
 
@@ -46,7 +47,7 @@ scoop install micmute
 <small>The first time you launch MicMute, a configuration window will open</small>
 
 1. Select your microphone from the list.
-2. Choose the hotkey type (Toggle, Push-to-talk or seperate hotkeys).
+2. Choose the hotkey type (Toggle, Push-to-talk or separate hotkeys).
 3. Select the hotkey options you want. see [hotkey options](#hotkey-options).
 4. Click Record and press the key(s) combination for the hotkey, then click on Stop to save it.
 5. Go to the `Feedback` tab and select the feedback options you want. see [feedback options](#feedback-options).
@@ -138,6 +139,29 @@ Link a profile to an app/game, when the app becomes visible (not minimized or hi
 
 **Foreground only** option (Enabled by default) can be disabled so background apps (minimized or hidden) can also trigger the profile switch. <small>`v1.2.8+`</small> 
 
+### Auto-Exit apps
+<small>`v1.3.5+`</small>
+
+Exit MicMute automatically when a specific app/game comes to the foreground. This is useful for games with anti-cheat software that doesn't allow AutoHotkey apps to run alongside them (see [Known issues](#known-issues)).
+
+This option is set per profile, and there's no UI for it yet. To set it up, [edit the config file](#editing-the-config-file) and add the apps' executable names to the profile's `AutoExitApps` list:
+
+```jsonc
+{
+    "Profiles": [
+        {
+            "ProfileName": "Default",
+            // ...
+            "AutoExitApps": ["VALORANT-Win64-Shipping.exe", "SomeOtherGame.exe"]
+        }
+    ]
+}
+```
+
+* The names must match the process name of the app's window, as shown in the `Details` tab in Task Manager (the match is case-insensitive).
+* The app only triggers the exit when its window is activated while that profile is active.
+* MicMute won't start again on its own when the app is closed.
+
 ### Volume Lock
 Locks the microphone's volume to a specific value and prevents other apps from changing it.
 <small>`v1.2.8+`</small>
@@ -158,10 +182,10 @@ Run programs and powershell scripts when muting/unmuting the microphone(s).
   |            Variable             | Description                                                                                                                                                                                                                 |
   | :-----------------------------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   |      `${microphone.name}`       | The microphone's name (example: `Headset Microphone`). <br> When using **All Microphones**, this will only contain the word `Microphones`                                                                                   |
-  |    `${microphone.fullName}`     | The microphone's full name, including the controller's name (example: `Headset Microphone (Razer Barracuda X)`). <br> When using **All Microphones**, this will contain the full name of every microphone seperated by `, ` |
+  |    `${microphone.fullName}`     | The microphone's full name, including the controller's name (example: `Headset Microphone (Razer Barracuda X)`). <br> When using **All Microphones**, this will contain the full name of every microphone separated by `, ` |
   |      `${microphone.state}`      | The current state of the microphone (`Muted` or `Online`)                                                                                                                                                                   |
   |     `${microphone.isMuted}`     | Whether the microphone is muted or not (`true` or `false`)                                                                                                                                                                  |
-  | `${microphone.hotkeyTriggered}` | Whether the hotkey was triggered or not (`true` or `false`). <br> if this is `false`, the microphone was muted/umuted externally (by windows or another app)                                                                |
+  | `${microphone.hotkeyTriggered}` | Whether the hotkey was triggered or not (`true` or `false`). <br> if this is `false`, the microphone was muted/unmuted externally (by windows or another app)                                                                |
 
 #### 2. Powershell action:
 Run a powershell script when muting/unmuting the microphone(s), This can be used for ***anything***, for example, you could send an http request to turn on/off a connected light with [Home Assistant](https://developers.home-assistant.io/docs/api/rest/#actions) or send a notification to your phone with [ntfy](https://docs.ntfy.sh/).
@@ -208,7 +232,7 @@ Syncs the microphone's state with ASUS Aura Sync compatible devices.
     ![Aura Sync action](./screenshots/configwindow_8.png)
    </details>
 
-<small>Due to how slow the Aura Sync API is, this action requires a seperate MicMute process that controls the RGB by listening for messages from the main MicMute process, this ensures that the action does not affect the responsiveness of the hotkeys.</small>
+<small>Due to how slow the Aura Sync API is, this action requires a separate MicMute process that controls the RGB by listening for messages from the main MicMute process, this ensures that the action does not affect the responsiveness of the hotkeys.</small>
 
 <hr>
 
@@ -257,12 +281,12 @@ When using this feature, the following applies:
 <hr>
 
 ## Known issues
-*  [Valorant](https://playvalorant.com) might detect MicMute as a cheat [#59](https://github.com/SaifAqqad/AHK_MicMute/issues/59)
+*  [Valorant](https://playvalorant.com) might detect MicMute as a cheat [#59](https://github.com/SaifAqqad/AHK_MicMute/issues/59). You can use [Auto-Exit apps](#auto-exit-apps) to close MicMute automatically when the game window becomes active.
 * When running AutoHotkey alongside [Microsoft Powertoys](https://github.com/microsoft/PowerToys), they might conflict with each other, which may result in the hotkeys not working at all. [microsoft/PowerToys#2132](https://github.com/microsoft/PowerToys/issues/2132)
 
-* [Albion Online](https://albiononline.com/en/home) detects MicMute as a botting tool, the games blacklists anything written in autohotkey and marks it as a botting tool. [#23](https://github.com/SaifAqqad/AHK_MicMute/issues/23)
+* [Albion Online](https://albiononline.com/en/home) detects MicMute as a botting tool, the game blacklists anything written in autohotkey and marks it as a botting tool. [#23](https://github.com/SaifAqqad/AHK_MicMute/issues/23)
 
-* Windows defender might falsely detect MicMute as a trojen/malware (`Zpevdo.B` or `Wacatac.B!ml`). I always submit new releases to microsoft to remove the false detections and they usually do in a couple of days, but sometimes when they release a new definition update the detection occurs again. [#25](https://github.com/SaifAqqad/AHK_MicMute/issues/25)
+* Windows defender might falsely detect MicMute as a trojan/malware (`Zpevdo.B` or `Wacatac.B!ml`). I always submit new releases to microsoft to remove the false detections and they usually do in a couple of days, but sometimes when they release a new definition update the detection occurs again. [#25](https://github.com/SaifAqqad/AHK_MicMute/issues/25)
  
 
 ## Editing the config file
@@ -277,7 +301,7 @@ Hold <kbd>Shift</kbd> when clicking **Help** in the tray menu, and the logs wind
 | `/profile=<profile name>`   | Startup with a specific profile.                                                                                                            |
 | `/noUI`                     | Disable the configuration UI completely. This decreases memory usage by almost 60%.                                                         |
 | `/debug`                    | Add shortcuts to `ListVars`, `ListHotkeys` and `View Log` in the tray menu. Enables logging for Aura Sync action (<small>`v1.2.8+`</small>) |
-| `/logFile=<file_to_log_to>` | Outputs the log to a file (it's written to stdout by default )                                                                              |
+| `/logFile=<file_to_log_to>` | Outputs the log to a file (it's written to stdout by default)                                                                              |
 
 Example: `MicMute.exe "/profile=profile 1" /noUI /debug /logFile=MicMute.log`
 ## Compile instructions
