@@ -1,6 +1,7 @@
 ﻿global ui_obj, about_obj, current_profile, hotkey_panels, current_hp, action_editor
     , onExitCallback, UI_scale:= A_ScreenDPI/96, UI_profileIsDirty:= 0
     , input_hook, input_hook_timer, key_set, modifier_set, is_multiple_mics:=0
+    , overlay_recording_target:="", overlay_hotkey_helper:=new HotkeyPanel()
 
 UI_create(p_onExitCallback){
     util_log("[UI] Creating 'config' window")
@@ -84,14 +85,35 @@ UI_setProfile(_neutron, p_profile){
     UI_onRefreshOutputDeviceList("")
     ui_obj.doc.getElementById("output_device").value:= current_profile.SoundFeedbackDevice
     ui_obj.doc.getElementById("OnscreenFeedback").checked:= current_profile.OnscreenFeedback
-    ui_obj.doc.getElementById("OnscreenOverlay").checked:= current_profile.OnscreenOverlay.Enabled
-    ui_obj.doc.getElementById("OverlayShow").value:= current_profile.OnscreenOverlay.ShowOnState
-    ui_obj.doc.getElementById("OverlayShowActivityIndicator").checked:= current_profile.OnscreenOverlay.ShowActivityIndicator
-    ui_obj.doc.getElementById("OverlayActivityIndicatorThreshold").value:= current_profile.OnscreenOverlay.ActivityIndicatorThreshold ? current_profile.OnscreenOverlay.ActivityIndicatorThreshold : 0
-    ui_obj.doc.getElementById("OverlayUseCustomIcons").checked:= current_profile.OnscreenOverlay.UseCustomIcons
-    ui_obj.doc.getElementById("OverlayTheme").value:= current_profile.OnscreenOverlay.Theme
-    ui_obj.doc.getElementById("OverlaySize").value:= current_profile.OnscreenOverlay.Size
-    UI_onUpdateOverlaySize(current_profile.OnscreenOverlay.Size)
+    overlayConfig := current_profile.OnscreenOverlay
+    overlayMode := overlayConfig.HasKey("Mode") ? overlayConfig.Mode : 1
+    overlaySize := overlayConfig.HasKey("Size") ? overlayConfig.Size : 48
+    overlayOpacity := overlayConfig.HasKey("Opacity") ? overlayConfig.Opacity : 88
+
+    ui_obj.doc.getElementById("OnscreenOverlay").checked:= overlayConfig.Enabled
+    ui_obj.doc.getElementById("OverlayMode").value:= overlayMode
+    ui_obj.doc.getElementById("OverlayShow").value:= overlayConfig.ShowOnState
+    ui_obj.doc.getElementById("OverlayShowActivityIndicator").checked:= overlayConfig.ShowActivityIndicator
+    ui_obj.doc.getElementById("OverlayActivityIndicatorThreshold").value:= overlayConfig.HasKey("ActivityIndicatorThreshold") ? overlayConfig.ActivityIndicatorThreshold : 0
+    ui_obj.doc.getElementById("OverlayUseCustomIcons").checked:= overlayConfig.UseCustomIcons
+    ui_obj.doc.getElementById("OverlayTheme").value:= overlayConfig.Theme
+    ui_obj.doc.getElementById("OverlaySize").value:= overlaySize
+    ui_obj.doc.getElementById("OverlayOpacity").value:= overlayOpacity
+    ui_obj.doc.getElementById("OverlayLockOnStartup").checked:= overlayConfig.LockOnStartup == "" ? 1 : overlayConfig.LockOnStartup
+    ui_obj.doc.getElementById("OverlayAllowResizeWithWheel").checked:= overlayConfig.AllowResizeWithWheel == "" ? 1 : overlayConfig.AllowResizeWithWheel
+    ui_obj.doc.getElementById("OverlayKeepTopMost").checked:= overlayConfig.KeepTopMost == "" ? 1 : overlayConfig.KeepTopMost
+    ui_obj.doc.getElementById("OverlayClickThroughWhenLocked").checked:= overlayConfig.ClickThroughWhenLocked == "" ? 1 : overlayConfig.ClickThroughWhenLocked
+    ui_obj.doc.getElementById("OverlayActiveColor").value:= UI_normalizeHexColor(overlayConfig.ActiveColor, "#2ECC71")
+    ui_obj.doc.getElementById("OverlayIdleColor").value:= UI_normalizeHexColor(overlayConfig.IdleColor, "#8E8E93")
+    ui_obj.doc.getElementById("OverlayMutedColor").value:= UI_normalizeHexColor(overlayConfig.MutedColor, "#E53935")
+    UI_onUpdateOverlaySize(overlaySize)
+    UI_onUpdateOverlayOpacity(overlayOpacity)
+    UI_onUpdateOverlayMode(overlayMode)
+
+    overlayLockHotkey := overlayConfig.HasKey("LockToggleHotkey") ? overlayConfig.LockToggleHotkey : "^!F10"
+    overlayFindHotkey := overlayConfig.HasKey("FindHotkey") ? overlayConfig.FindHotkey : "^!F11"
+    UI_setOverlayHotkeyField("OverlayLockToggleHotkey_input", overlayLockHotkey)
+    UI_setOverlayHotkeyField("OverlayFindHotkey_input", overlayFindHotkey)
     ui_obj.doc.getElementById("VolumeLock").value:= current_profile.MicrophoneVolumeLock
     UI_onUpdateVolumeLock(current_profile.MicrophoneVolumeLock)
     ui_obj.doc.getElementById("ExcludeFullscreen").checked:= current_profile.ExcludeFullscreen
@@ -248,12 +270,23 @@ UI_onSaveProfile(neutron, noReset:=0){
     current_profile.OnscreenFeedback:= ui_obj.doc.getElementById("OnscreenFeedback").checked? 1 : 0
     current_profile.OnscreenOverlay.Enabled:= ui_obj.doc.getElementById("OnscreenOverlay").checked? 1 : 0
     current_profile.ExcludeFullscreen:= ui_obj.doc.getElementById("ExcludeFullscreen").checked? 1 : 0
-    current_profile.OnscreenOverlay.ShowOnState:= ui_obj.doc.getElementById("OverlayShow").value
+    current_profile.OnscreenOverlay.ShowOnState:= ui_obj.doc.getElementById("OverlayShow").value+0
+    current_profile.OnscreenOverlay.Mode:= ui_obj.doc.getElementById("OverlayMode").value+0
     current_profile.OnscreenOverlay.ShowActivityIndicator:= ui_obj.doc.getElementById("OverlayShowActivityIndicator").checked? 1 : 0
     current_profile.OnscreenOverlay.UseCustomIcons:= ui_obj.doc.getElementById("OverlayUseCustomIcons").checked? 1 : 0
     current_profile.OnscreenOverlay.ActivityIndicatorThreshold:= ui_obj.doc.getElementById("OverlayActivityIndicatorThreshold").value+0
-    current_profile.OnscreenOverlay.Theme:= ui_obj.doc.getElementById("OverlayTheme").value
-    current_profile.OnscreenOverlay.Size:= ui_obj.doc.getElementById("OverlaySize").value
+    current_profile.OnscreenOverlay.Theme:= ui_obj.doc.getElementById("OverlayTheme").value+0
+    current_profile.OnscreenOverlay.Size:= ui_obj.doc.getElementById("OverlaySize").value+0
+    current_profile.OnscreenOverlay.Opacity:= ui_obj.doc.getElementById("OverlayOpacity").value+0
+    current_profile.OnscreenOverlay.ActiveColor:= UI_normalizeHexColor(ui_obj.doc.getElementById("OverlayActiveColor").value, "#2ECC71")
+    current_profile.OnscreenOverlay.IdleColor:= UI_normalizeHexColor(ui_obj.doc.getElementById("OverlayIdleColor").value, "#8E8E93")
+    current_profile.OnscreenOverlay.MutedColor:= UI_normalizeHexColor(ui_obj.doc.getElementById("OverlayMutedColor").value, "#E53935")
+    current_profile.OnscreenOverlay.LockOnStartup:= ui_obj.doc.getElementById("OverlayLockOnStartup").checked? 1 : 0
+    current_profile.OnscreenOverlay.AllowResizeWithWheel:= ui_obj.doc.getElementById("OverlayAllowResizeWithWheel").checked? 1 : 0
+    current_profile.OnscreenOverlay.KeepTopMost:= ui_obj.doc.getElementById("OverlayKeepTopMost").checked? 1 : 0
+    current_profile.OnscreenOverlay.ClickThroughWhenLocked:= ui_obj.doc.getElementById("OverlayClickThroughWhenLocked").checked? 1 : 0
+    current_profile.OnscreenOverlay.LockToggleHotkey:= UI_getOverlayHotkeyField("OverlayLockToggleHotkey_input")
+    current_profile.OnscreenOverlay.FindHotkey:= UI_getOverlayHotkeyField("OverlayFindHotkey_input")
     current_profile.afkTimeout:= UI_getAfkTimeoutValue()
     current_profile.LinkedApp:= ui_obj.doc.getElementById("LinkedApp").value
     current_profile.ForegroundAppsOnly:= ui_obj.doc.getElementById("ForegroundAppsOnly").checked? 1 : 0
@@ -402,6 +435,135 @@ UI_onStop(type, _InputHook:=""){
     util_log(Format("[UI] {} hotkey set to: {}", type, current_hp[type].hotkey))
 }
 
+UI_getOverlayHotkeyDefault(settingKey){
+    switch settingKey {
+        case "OverlayLockToggleHotkey":
+            return "^!F10"
+        case "OverlayFindHotkey":
+            return "^!F11"
+    }
+    return ""
+}
+
+UI_hotkeyToDisplay(hotkey){
+    if(!hotkey)
+        return ""
+    return overlay_hotkey_helper.hotkeyToKeys(hotkey)
+}
+
+UI_setOverlayHotkeyField(inputId, hotkey){
+    inputElem:= ui_obj.doc.getElementById(inputId)
+    if(!inputElem)
+        return
+
+    hotkey:= Trim(hotkey)
+    inputElem.value:= UI_hotkeyToDisplay(hotkey)
+    inputElem.setAttribute("data-hotkey", hotkey)
+}
+
+UI_getOverlayHotkeyField(inputId){
+    inputElem:= ui_obj.doc.getElementById(inputId)
+    if(!inputElem)
+        return ""
+
+    hotkey:= Trim(inputElem.getAttribute("data-hotkey"))
+    return hotkey
+}
+
+UI_onRecordOverlayHotkey(settingKey){
+    if(input_hook.InProgress){
+        input_hook.Stop()
+        Sleep, 30
+    }
+
+    key_set:= new StackSet()
+    modifier_set:= new StackSet()
+    overlay_recording_target:= settingKey
+
+    UI_hideElemID(settingKey . "_record")
+    UI_showElemID(settingKey . "_stop")
+
+    input_hook_timer:= Func("UI_updateStopTimer").Bind(settingKey . "_stop")
+    input_hook_timer.Call()
+    SetTimer, % input_hook_timer, 1000
+
+    inputElem:= ui_obj.doc.getElementByID(settingKey . "_input")
+    inputElem.value:= ""
+    inputElem.placeholder:= "Recording"
+
+    input_hook:= InputHook("L0 T3","{Enter}{Escape}")
+    input_hook.KeyOpt("{ALL}", "NI")
+    input_hook.VisibleText:= false
+    input_hook.VisibleNonText:= false
+    input_hook.OnKeyDown:= Func("UI_addOverlayHotkeyKey")
+    input_hook.OnEnd:= Func("UI_onStopOverlayHotkey").Bind(settingKey)
+    input_hook.Start()
+
+    funcObj:= Func("UI_addOverlayHotkeyKey").Bind("", 0x5, 0x0)
+    Hotkey, *XButton1, % funcObj, On UseErrorLevel
+    funcObj:= Func("UI_addOverlayHotkeyKey").Bind("", 0x6, 0x0)
+    Hotkey, *XButton2, % funcObj, On UseErrorLevel
+}
+
+UI_addOverlayHotkeyKey(_InputHook, VK, SC){
+    if(!overlay_recording_target)
+        return
+
+    key_name:= GetKeyName(Format("vk{:x}sc{:x}", VK, SC))
+    if(StrLen(key_name) == 1)
+        key_name:= Format("{:U}", key_name)
+
+    key_name:= overlay_hotkey_helper.modifierToNeutral(key_name)
+    if(overlay_hotkey_helper.isModifier(key_name))
+        unq:= modifier_set.push(key_name)
+    else
+        unq:= key_set.push(key_name)
+
+    if(unq){
+        inputElem:= ui_obj.doc.getElementByID(overlay_recording_target . "_input")
+        inputElem.value:= inputElem.value . key_name . " + "
+    }
+}
+
+UI_onStopOverlayHotkey(settingKey, _InputHook:=""){
+    if(input_hook.InProgress){
+        input_hook.Stop()
+        return
+    }
+
+    inputElem:= ui_obj.doc.getElementByID(settingKey . "_input")
+    stopElem:= ui_obj.doc.getElementById(settingKey . "_stop").firstElementChild
+    tempSet:= new StackSet()
+
+    inputElem.placeholder:= "Click Record"
+    stopElem.value:= 3
+    stopElem.innerText:= "Stop"
+
+    SetTimer, % input_hook_timer, Off
+    UI_hideElemID(settingKey . "_stop")
+    UI_showElemID(settingKey . "_record")
+
+    Hotkey, *XButton1, Off, UseErrorLevel
+    Hotkey, *XButton2, Off, UseErrorLevel
+
+    loop % modifier_set.data.Length()
+        tempSet.push(modifier_set.dequeue())
+    loop % key_set.data.Length()
+        tempSet.push(key_set.dequeue())
+
+    overlayHotkey:= ""
+    try {
+        overlay_hotkey_helper.setFromKeySet("mute", tempSet, 0, 0, 1)
+        overlayHotkey:= overlay_hotkey_helper.mute.hotkey
+    } catch err {
+        UI_notify(err)
+    }
+
+    UI_setOverlayHotkeyField(settingKey . "_input", overlayHotkey)
+    overlay_recording_target:= ""
+    UI_profileIsDirty:= 1
+    util_log("[UI] Overlay hotkey '" settingKey "' set to: " (overlayHotkey ? overlayHotkey : "<disabled>"))
+}
 UI_onClearHotkey(_neutron:=""){
     mic:= ui_obj.doc.getElementById("microphone").value
     hotkey_panels[mic]:= new HotkeyPanel("","",1)
@@ -476,6 +638,90 @@ UI_onUpdateDelay(delay){
 
 UI_onUpdateOverlaySize(size){
     ui_obj.doc.getElementByID("OverlaySize_text").value:= size . " px"
+}
+
+UI_onUpdateOverlayOpacity(opacity){
+    ui_obj.doc.getElementByID("OverlayOpacity_text").value:= (opacity ? opacity : 0) . "%"
+}
+
+UI_onUpdateOverlayMode(mode:=""){
+    if(mode = "")
+        mode:= ui_obj.doc.getElementById("OverlayMode").value+0
+
+    iconModeOnlyGroup:= ui_obj.doc.getElementById("overlay_icon_only_group")
+    if(iconModeOnlyGroup){
+        if(mode == 1)
+            iconModeOnlyGroup.classList.add("row-hidden")
+        else
+            iconModeOnlyGroup.classList.remove("row-hidden")
+    }
+}
+
+UI_onResetOverlayPosition(){
+    current_profile.OnscreenOverlay.Position:= [ { x: -1, y: -1 } ]
+    UI_notify("Overlay position will reset after saving")
+}
+
+UI_onFindOverlayNow(_neutron:=""){
+    UI_onSaveProfile("", 1)
+
+    prevMouseCoordMode:= A_CoordModeMouse
+    CoordMode, Mouse, Screen
+    MouseGetPos, mouseX, mouseY
+    if(prevMouseCoordMode != "")
+        CoordMode, Mouse, % prevMouseCoordMode
+    util_log("[UI] Overlay find requested with mouse(screen)=[" mouseX ", " mouseY "]")
+
+    display:= DisplayDevices.getByPosition(mouseX, mouseY)
+    if(!display)
+        display:= DisplayDevices.getPrimary()
+
+    if(!display){
+        UI_notify("Could not determine display for overlay", -5000)
+        return
+    }
+
+    overlaySize:= current_profile.OnscreenOverlay.Size ? current_profile.OnscreenOverlay.Size : 48
+    targetX:= Round(mouseX - (overlaySize / 2))
+    targetY:= Round(mouseY - (overlaySize / 2))
+
+    minX:= display.Bounds.Left
+    minY:= display.Bounds.Top
+    maxX:= display.Bounds.Right - overlaySize
+    maxY:= display.Bounds.Bottom - overlaySize
+
+    if(maxX < minX)
+        maxX:= minX
+    if(maxY < minY)
+        maxY:= minY
+
+    targetX:= targetX < minX ? minX : (targetX > maxX ? maxX : targetX)
+    targetY:= targetY < minY ? minY : (targetY > maxY ? maxY : targetY)
+
+    current_profile.OnscreenOverlay.Position:= [ { x: targetX, y: targetY, DisplayId: display.Id } ]
+    current_profile.OnscreenOverlay.Enabled:= 1
+    current_profile.OnscreenOverlay.ShowOnState:= 2
+    current_profile.OnscreenOverlay.LockOnStartup:= 0
+
+    util_log("[UI] Requesting overlay relocation near cursor at [" Round(targetX) ", " Round(targetY) "] on display " display.Id)
+    config_obj.exportConfig()
+
+    UI_notify("Repositioning overlay near cursor... reloading in 1 second")
+    SetTimer, UI_close, -1000
+}
+
+UI_normalizeHexColor(color, fallback := "#FFFFFF"){
+    color:= Trim(color)
+    if(!color)
+        return fallback
+
+    if(SubStr(color, 1, 1) != "#")
+        color:= "#" color
+
+    if(RegExMatch(color, "i)^#([0-9a-f]{3}|[0-9a-f]{6})$"))
+        return color
+
+    return fallback
 }
 
 UI_onUpdateVolumeLock(volume){
@@ -614,17 +860,31 @@ UI_onChangeProfileName(neutron, event){
 
 UI_onToggleMultiple(){
     is_multiple_mics:= ui_obj.doc.getElementById("multiple_mics").checked
+    overlayTab:= ui_obj.doc.getElementById("overlay_tab")
+    overlayContent:= ui_obj.doc.getElementById("overlay_tab_content")
+    activeProfileTab:= ui_obj.qs(".profile-tabs li.is-active")
+
     if(is_multiple_mics){
-        ui_obj.doc.getElementById("OnscreenOverlay_tag").classList.add("hidden")
-        ui_obj.doc.getElementById("onscreen_overlay_group").classList.add("row-hidden")
+        if(overlayTab)
+            overlayTab.classList.add("hidden")
+
+        if(overlayContent){
+            overlayContent.classList.add("tab-hidden")
+            overlayContent.classList.add("hidden")
+        }
+
+        if(activeProfileTab && activeProfileTab.id == "overlay_tab")
+            UI_switchToTab("", ".profile-tabs", "hotkeys_tab")
     }else{
-        ui_obj.doc.getElementById("OnscreenOverlay_tag").classList.remove("hidden")
-        ui_obj.doc.getElementById("onscreen_overlay_group").classList.remove("row-hidden")
+        if(overlayTab)
+            overlayTab.classList.remove("hidden")
+
         if(hotkey_panels.Count()>1)
             for mic, panel in hotkey_panels
                 if(panel!= current_hp)
                     hotkey_panels.Delete(mic)
     }
+
     UI_checkMicOptions()
 }
 
@@ -1001,3 +1261,15 @@ UI_launchReleasePage(_neutron:="", version:=""){
     url:= "https://github.com/SaifAqqad/AHK_MicMute/releases/tag/" . (version? version : A_Version)
     Run, %url%, %A_Desktop%
 }
+
+
+
+
+
+
+
+
+
+
+
+
