@@ -12,6 +12,15 @@
     <a href="https://github.com/SaifAqqad/AHK_MicMute/actions?query=workflow%3Acompile_prerelease"><img src="http://img.shields.io/github/actions/workflow/status/SaifAqqad/AHK_MicMute/compile_prerelease.yaml?branch=master&color=FF7720&logo=githubactions&logoColor=FFFFFF&style=for-the-badge"></img></a>
 </p>
 
+> [!IMPORTANT]
+> MicMute 2 is out in beta: [micmute.app](https://micmute.app)
+>
+> It's a rewrite of AHK_MicMute that runs on Windows, macOS and Linux. On first start it imports your 1.x profiles, hotkeys, sounds, linked apps and actions ([what carries over](https://micmute.app/docs/migrating-from-1x/)).
+>
+> New in 2: an Auto hotkey mode (tap to toggle, hold to talk), game controller buttons as hotkeys, OpenRGB lighting, a command line for scripts and Stream Deck, and automatic updates.
+>
+> Get it from the [download page](https://micmute.app/download/), and report MicMute 2 bugs on [its repo](https://github.com/SaifAqqad/MicMute/issues).
+
 ## Features
 
    * Set up multiple profiles and link them to apps/games
@@ -26,6 +35,9 @@
    * Voicemeeter integration
 
 ## Installation
+> [!TIP]
+> These steps install MicMute 1.x. For MicMute 2, see [micmute.app/download](https://micmute.app/download/).
+
 ### A. Install using [Scoop](https://scoop.sh)
 
 ```powershell
