@@ -1,4 +1,4 @@
-﻿#Requires AutoHotkey v1.1.36+
+#Requires AutoHotkey v1.1.36+
 
 global template_link:= "<link rel='stylesheet' id='css_{1:}' href='{2:}'>"
 , template_default_profile:= "<option value='{1:}' {2:} >{1:}</option>"
@@ -146,5 +146,28 @@ global template_link:= "<link rel='stylesheet' id='css_{1:}' href='{2:}'>"
                 , string: "Lock the microphone's volume to a specific value"}
              ,{ selector: ".ForegroundAppsOnly-label"
                 , string: "Require apps to be in the foreground to trigger a profile change"}
+             ,{ selector: ".OverlayMode-label"
+                , string: "Switch between voice-reactive circle mode and icon mode"}
+             ,{ selector: ".OverlayOpacity-label"
+                , string: "Set the overlay transparency"}
+             ,{ selector: ".OverlayActiveColor-label"
+                , string: "Color shown when voice activity is detected"}
+             ,{ selector: ".OverlayIdleColor-label"
+                , string: "Color shown when the microphone is open but silent"}
+             ,{ selector: ".OverlayMutedColor-label"
+                , string: "Color shown while the microphone is muted"}
+             ,{ selector: ".OverlayLockOnStartup-label"
+                , string: "Start with the overlay locked and click-through"}
+             ,{ selector: ".OverlayAllowResizeWithWheel-label"
+                , string: "Allow changing overlay size with mouse wheel while unlocked"}
+             ,{ selector: ".OverlayKeepTopMost-label"
+                , string: "Continuously force the overlay to stay on top"}
+             ,{ selector: ".OverlayClickThroughWhenLocked-label"
+                 , string: "Ignore mouse clicks when the overlay is locked"}
+             ,{ selector: ".OverlayLockToggleHotkey-label"
+                 , string: "Customize the lock/unlock overlay hotkey (default Ctrl+Alt+F10)"}
+             ,{ selector: ".OverlayFindHotkey-label"
+                 , string: "Customize the find overlay hotkey (default Ctrl+Alt+F11)"}
              ,{ selector: ".NotifyForAdminApps-label"
                 , string: "Show a notification when an admin app is detected"}]
+

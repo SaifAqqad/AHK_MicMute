@@ -3,9 +3,9 @@
 ;compiler directives
 ;@Ahk2Exe-Let Res = %A_ScriptDir%\resources
 ;@Ahk2Exe-Let UI = %A_ScriptDir%\UI\config
-;@Ahk2Exe-Let Version = 1.3.5
+;@Ahk2Exe-Let Version = 1.3.6
 ;@Ahk2Exe-IgnoreBegin
-    U_Version:= "1.3.5"
+    U_Version:= "1.3.6"
 ;@Ahk2Exe-IgnoreEnd
 ;@Ahk2Exe-SetMainIcon %U_Res%\icons\1000.ico
 ;@Ahk2Exe-SetVersion %U_Version%
@@ -91,7 +91,7 @@ Global A_startupTime:= A_TickCount
     , arg_profile:=""
     , arg_noUI:=0
     , arg_reload:= 0
-    , arg_logFile:="*"
+    , arg_logFile:= A_ScriptDir "\MicMute.log"
     , arg_isUpdater:=0
     , arg_installPath:=""
     , args_str:=""
@@ -110,8 +110,10 @@ Global A_startupTime:= A_TickCount
     , WM_SETTINGCHANGE:= 0x001A
     , WM_DEVICECHANGE := 0x0219
 
-util_log("MicMute v" A_Version)
 parseArgs()
+util_log("MicMute v" A_Version)
+if(arg_logFile != "*")
+    util_log("[Main] Logging to file: " arg_logFile)
 tray_defaults()
 util_log(Format("[Main] {} as user {}, A_IsAdmin = {}, A_Args = {}", arg_reload ? "Reloading" : "Running", A_UserName, A_IsAdmin, args_str))
 OnError(Func("util_log"))
@@ -331,10 +333,22 @@ switchProfile(p_name:=""){
                 , showOn: current_profile.OnscreenOverlay.ShowOnState
                 , showActivityIndicator: current_profile.OnscreenOverlay.ShowActivityIndicator
                 , activityIndicatorThreshold: current_profile.OnscreenOverlay.ActivityIndicatorThreshold
-                , useCustomIcons: current_profile.OnscreenOverlay.UseCustomIcons}, mic_controllers[1].state)
+                , useCustomIcons: current_profile.OnscreenOverlay.UseCustomIcons
+                , mode: current_profile.OnscreenOverlay.Mode
+                , opacity: current_profile.OnscreenOverlay.Opacity
+                , activeColor: current_profile.OnscreenOverlay.ActiveColor
+                , idleColor: current_profile.OnscreenOverlay.IdleColor
+                , mutedColor: current_profile.OnscreenOverlay.MutedColor
+                , lockOnStartup: current_profile.OnscreenOverlay.LockOnStartup
+                , allowResizeWithWheel: current_profile.OnscreenOverlay.AllowResizeWithWheel
+                , keepTopMost: current_profile.OnscreenOverlay.KeepTopMost
+                , clickThroughWhenLocked: current_profile.OnscreenOverlay.ClickThroughWhenLocked
+                , lockToggleHotkey: current_profile.OnscreenOverlay.LockToggleHotkey
+                , findHotkey: current_profile.OnscreenOverlay.FindHotkey
+                , profile: current_profile.OnscreenOverlay}, mic_controllers[1].state)
 
             ; setup level callback
-            if (current_profile.OnscreenOverlay.ShowActivityIndicator)
+            if (current_profile.OnscreenOverlay.ShowActivityIndicator || current_profile.OnscreenOverlay.Mode == 1)
                 mic_controllers[1].setLevelCallback(ObjBindMethod(overlay_wnd, "micLevelUpdated"))
         }
     }
@@ -552,7 +566,11 @@ parseArgs(){
                 args_str.= val " "
             case "reload": arg_reload:= (val3=""? 1 : val3)
             case "logFile":
-                arg_logFile:= val3
+                arg_logFile:= Trim(val3)
+                if(!arg_logFile)
+                    arg_logFile:= A_ScriptDir "\MicMute.log"
+                else if(arg_logFile != "*" && !RegExMatch(arg_logFile, "i)^[A-Z]:\\|^\\\\"))
+                    arg_logFile:= A_ScriptDir "\\" arg_logFile
                 args_str.= val " "
             case "updater": arg_isUpdater:= (val3=""? 1 : val3)
             case "installPath": arg_installPath:= val3
@@ -642,3 +660,5 @@ OnAuraServiceMessage(parentHwnd, msg){
 
     util_log("[AuraService] " msg)
 }
+
+

@@ -237,8 +237,7 @@ util_log(msg){
     A_log.= msg
     if (arg_isDebug || A_DebuggerName)
         OutputDebug, % msg
-    else
-        Try FileOpen(arg_logFile, "a").Write(msg)
+    Try FileOpen(arg_logFile, "a").Write(msg)
 }
 
 util_toString(obj){
